@@ -1,6 +1,6 @@
 {
   "name": "kunavo-prices-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Read public Kunavo model prices and compare price tiers over MCP stdio, without credentials.",
   "private": true,
   "type": "module",

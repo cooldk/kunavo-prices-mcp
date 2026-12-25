@@ -86,3 +86,30 @@ test('stdio rejects every full-server tool even if a synthetic key is present', 
     assert.deepEqual(out.at(-1).result, {})
   }
 })
+
+test('rejects inconsistent units, duplicate tiers, incorrect defaults and fractional token boundaries', async () => {
+  const image = data.models.find(m => m.category === 'image')
+  const text = data.models[0]
+  const tiers = image.pricing.tiers
+  for (const row of [
+    { ...text, pricing: image.pricing },
+    { ...image, pricing: { ...image.pricing, per_unit: 0.05 } },
+    { ...image, pricing: { ...image.pricing, tiers: { ...tiers, options: [...tiers.options, { id: '1K', price_usd: 0.05 }] } } },
+    { ...text, pricing: { ...text.pricing, long_context: { ...text.pricing.long_context, above_input_tokens: 1.5 } } }
+  ]) {
+    mock({ ...data, models: [row] })
+    await assert.rejects(lookup('list_prices', {}))
+  }
+})
+
+test('preserves additional time and character units and warns about zero-rate conditions', async () => {
+  mock({ ...data, models: [
+    { id: 'spoken', category: 'audio', pricing: { unit: 'per_minute', per_unit: 0.01 } },
+    { id: 'speech', category: 'audio', pricing: { unit: 'per_character', per_unit: 0.00001 } },
+    data.models[0]
+  ] })
+  const result = await lookup('list_prices', {})
+  assert.equal(result.models[0].pricing.unit, 'per_minute')
+  assert.equal(result.models[1].pricing.per_unit, 0.00001)
+  assert.match(result.models[2].eligibility, /limits/)
+})

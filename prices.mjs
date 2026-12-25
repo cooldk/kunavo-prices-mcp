@@ -61,13 +61,23 @@ function textRate(r) {
   }
 }
 
-function price(p) {
+const units = {
+  text: ['per_1m_tokens'],
+  image: ['per_image', 'per_call'],
+  video: ['per_call', 'per_second', 'per_minute'],
+  audio: ['per_call', 'per_second', 'per_minute', 'per_character']
+}
+
+function price(p, category) {
+  if (!units[category].includes(p.unit)) throw Error('Unexpected billing unit')
   if (p.unit === 'per_1m_tokens') {
     const t = p.long_context
+    if (t != null && (!Number.isSafeInteger(t.above_input_tokens) || t.above_input_tokens < 1)) {
+      throw Error('Invalid token threshold')
+    }
     const tier = t == null ? null : { above_input_tokens: amount(t.above_input_tokens), ...textRate(t) }
     return { unit: p.unit, ...textRate(p), long_context: tier }
   }
-  if (!['per_second', 'per_call', 'per_image'].includes(p.unit)) throw Error('Unsupported unit')
   const t = p.tiers
   let tiers = null
   if (t != null) {
@@ -77,7 +87,9 @@ function price(p) {
       if (typeof option.id !== 'string' || !idRegex.test(option.id)) throw Error('Invalid tier')
       return { id: option.id, price_usd: amount(option.price_usd) }
     })
-    if (!options.some(o => o.id === t.default)) throw Error('Unknown default')
+    if (new Set(options.map(o => o.id)).size !== options.length) throw Error('Duplicate tier')
+    const selected = options.find(o => o.id === t.default)
+    if (!selected || selected.price_usd !== p.per_unit) throw Error('Invalid default tier price')
     tiers = { parameter: t.parameter, default: t.default, options }
   }
   const d = p.duration_seconds
@@ -108,7 +120,12 @@ async function catalog() {
   for (const m of data.models) {
     if (typeof m.id !== 'string' || !idRegex.test(m.id) || map.has(m.id) ||
         !categories.includes(m.category)) throw Error('Invalid model')
-    map.set(m.id, { id: m.id, category: m.category, pricing: price(m.pricing) })
+    const pricing = price(m.pricing, m.category)
+    const row = { id: m.id, category: m.category, pricing }
+    if (m.free != null || pricing.input === 0 || pricing.output === 0 || pricing.per_unit === 0) {
+      row.eligibility = 'Check the source for conditions and usage limits. A zero rate does not imply unlimited access.'
+    }
+    map.set(m.id, row)
   }
   return map
 }
@@ -117,7 +134,7 @@ export async function lookup(name, args) {
   if (!valid(name, args)) throw new TypeError('Invalid tool or arguments')
   const byId = await catalog()
   const common = { source, currency: 'USD', fetched_at: new Date().toISOString(),
-    scope: 'Public list prices, possibly cached. No account usage, discounts or availability checks.' }
+    scope: 'Public USD list prices, possibly cached. Compare like units only. A long-context tier applies to the whole request above its threshold. Actual charges may be higher.' }
   if (name === 'list_prices') {
     const all = [...byId.values()].filter(m => !args.category || m.category === args.category)
     const offset = args.offset ?? 0

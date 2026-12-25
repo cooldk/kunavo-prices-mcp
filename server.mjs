@@ -24,7 +24,7 @@ async function handle(msg) {
     return success({
       protocolVersion: versions.includes(params.protocolVersion) ? params.protocolVersion : versions[0],
       capabilities: { tools: { listChanged: false } },
-      serverInfo: { name: 'kunavo-prices-mcp', version: '0.1.0' }
+      serverInfo: { name: 'kunavo-prices-mcp', version: '0.1.1' }
     })
   }
   if (!initialized) return fail(id, -32002, 'Initialize first')
