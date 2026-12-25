@@ -1,0 +1,15 @@
+{
+  "name": "kunavo-prices-mcp",
+  "version": "0.1.0",
+  "description": "Read public Kunavo model prices and compare price tiers over MCP stdio, without credentials.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "author": "Kunavo",
+  "homepage": "https://github.com/cooldk/kunavo-prices-mcp",
+  "repository": "github:cooldk/kunavo-prices-mcp",
+  "engines": { "node": ">=22" },
+  "bin": { "kunavo-prices-mcp": "server.mjs" },
+  "files": ["server.mjs", "prices.mjs"],
+  "scripts": { "test": "node --test test/*.test.mjs" }
+}
