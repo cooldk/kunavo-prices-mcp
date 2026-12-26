@@ -45,3 +45,9 @@ Each page has up to eight entries. Keep the category and pass the returned `next
 The tests supply a synthetic catalog, reject unsupported calls before any network access and exercise both stdio startup and the tool handlers. For a manual check, connect an MCP client to the local entry point, verify that only the two tools appear and query a category. A live lookup only reads the public feed.
 
 [中文说明](README.zh-CN.md)
+
+## Check a live public lookup
+
+To distinguish a feed connection failure from a tool error, review [the live check](checks/live.mjs), then run `node checks/live.mjs` on Linux with an official Node.js 22+ installation that includes npx. The check first requests the public JSON feed. It then starts the exact pinned v0.1.1 source archive through npx in a fresh temporary directory and uses both MCP tools. It prints the status and counts, omitting raw content. No account, credential or model generation is involved.
+
+This is a separate manual network test. The [GitHub workflow](.github/workflows/public-price-check.yml) runs only on request. A successful run shows what that runner could reach at that time. A reset before the first HTTP response is a connection failure and leaves the MCP steps untested on that machine.
